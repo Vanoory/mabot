@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Настройки постов</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--tg-theme-bg-color, #1a1a2e);
+            color: var(--tg-theme-text-color, #e0e0e0);
+            padding: 16px;
+            min-height: 100vh;
+        }
+        h1 { font-size: 20px; margin-bottom: 16px; text-align: center; }
+        .tabs {
+            display: flex; gap: 4px; margin-bottom: 16px;
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            border-radius: 10px; padding: 3px;
+        }
+        .tab {
+            flex: 1; padding: 8px; border: none; border-radius: 8px;
+            background: transparent; color: var(--tg-theme-hint-color, #888);
+            font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .tab.active {
+            background: var(--tg-theme-button-color, #5865f2);
+            color: var(--tg-theme-button-text-color, #fff);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .section-title {
+            font-size: 13px; font-weight: 600; text-transform: uppercase;
+            color: var(--tg-theme-hint-color, #888);
+            margin: 20px 0 10px; letter-spacing: 0.5px;
+        }
+        .template-card {
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            border-radius: 12px; padding: 14px; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 12px;
+            cursor: pointer; border: 2px solid transparent; transition: 0.2s;
+        }
+        .template-card.selected { border-color: var(--tg-theme-button-color, #5865f2); }
+        .template-icon { font-size: 24px; }
+        .template-info { flex: 1; }
+        .template-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+        .template-desc { font-size: 12px; color: var(--tg-theme-hint-color, #888); }
+        .checkbox {
+            width: 22px; height: 22px; border-radius: 6px;
+            border: 2px solid var(--tg-theme-hint-color, #555);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; transition: 0.2s;
+        }
+        .checkbox.checked {
+            background: var(--tg-theme-button-color, #5865f2);
+            border-color: var(--tg-theme-button-color, #5865f2);
+        }
+        .checkbox.checked::after { content: '✓'; color: #fff; font-size: 14px; }
+
+        .setting-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            border-radius: 10px; padding: 12px 16px; margin-bottom: 6px;
+        }
+        .setting-label { font-size: 14px; }
+        .switch {
+            width: 44px; height: 24px; border-radius: 12px;
+            background: #444; position: relative; cursor: pointer; transition: 0.3s;
+        }
+        .switch.on { background: var(--tg-theme-button-color, #5865f2); }
+        .switch::after {
+            content: ''; position: absolute; width: 20px; height: 20px;
+            border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: 0.3s;
+        }
+        .switch.on::after { left: 22px; }
+
+        .text-input {
+            width: 100%;
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            border: 1px solid var(--tg-theme-hint-color, #444);
+            border-radius: 10px; padding: 12px 16px;
+            color: var(--tg-theme-text-color, #e0e0e0);
+            font-size: 14px; outline: none; resize: vertical;
+        }
+        .text-input:focus { border-color: var(--tg-theme-button-color, #5865f2); }
+
+        .emoji-options {
+            display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+        }
+        .emoji-option {
+            padding: 8px 14px; border-radius: 8px; border: 2px solid transparent;
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            color: var(--tg-theme-text-color, #e0e0e0);
+            font-size: 13px; cursor: pointer; transition: 0.2s;
+        }
+        .emoji-option.active {
+            border-color: var(--tg-theme-button-color, #5865f2);
+        }
+
+        .preview-post {
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            border-radius: 12px; padding: 16px;
+            margin: 12px 0; font-size: 14px; line-height: 1.5;
+            border-left: 3px solid var(--tg-theme-button-color, #5865f2);
+        }
+
+        .order-section {
+            background: var(--tg-theme-secondary-bg-color, #16213e);
+            border-radius: 12px; padding: 14px; margin-top: 10px;
+        }
+        .order-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .order-item:last-child { border-bottom: none; }
+        .order-num {
+            font-weight: 700; font-size: 14px;
+            color: var(--tg-theme-button-color, #5865f2);
+            width: 22px; text-align: center;
+        }
+        .order-arrows { display: flex; flex-direction: column; gap: 2px; }
+        .order-arrows button {
+            background: none; border: none; color: var(--tg-theme-hint-color, #888);
+            font-size: 14px; cursor: pointer; padding: 0 4px; line-height: 1;
+        }
+    </style>
+</head>
+<body>
+    <h1>📝 Настройки постов</h1>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('analysis')">📊 Разборы</button>
+        <button class="tab" onclick="switchTab('ideas')">💡 Разное</button>
+        <button class="tab" onclick="switchTab('design')">🎨 Дизайн</button>
+    </div>
+
+    <div class="tab-content active" id="tab-analysis">
+        <div class="section-title">Шаблоны разборов</div>
+        <div id="analysisTemplates"></div>
+
+        <div class="section-title">Порядок ротации</div>
+        <div class="order-section" id="analysisRotation"></div>
+    </div>
+
+    <div class="tab-content" id="tab-ideas">
+        <div class="section-title">Шаблоны разное</div>
+        <div id="ideaTemplates"></div>
+
+        <div class="section-title">Порядок ротации</div>
+        <div class="order-section" id="ideaRotation"></div>
+    </div>
+
+    <div class="tab-content" id="tab-design">
+        <div class="section-title">Форматирование</div>
+        <div class="setting-row">
+            <span class="setting-label"><b>Bold</b></span>
+            <div class="switch on" id="useBold" onclick="toggleSwitch(this); updatePostPreview()"></div>
+        </div>
+        <div class="setting-row">
+            <span class="setting-label"><i>Italic</i></span>
+            <div class="switch" id="useItalic" onclick="toggleSwitch(this); updatePostPreview()"></div>
+        </div>
+        <div class="setting-row">
+            <span class="setting-label">> Quote</span>
+            <div class="switch on" id="useQuote" onclick="toggleSwitch(this); updatePostPreview()"></div>
+        </div>
+
+        <div class="section-title">Стиль эмодзи</div>
+        <div class="emoji-options">
+            <div class="emoji-option active" onclick="selectEmoji(this, 'minimal')">Минимум</div>
+            <div class="emoji-option" onclick="selectEmoji(this, 'moderate')">Умеренно</div>
+            <div class="emoji-option" onclick="selectEmoji(this, 'rich')">Много</div>
+            <div class="emoji-option" onclick="selectEmoji(this, 'none')">Без эмодзи</div>
+        </div>
+
+        <div class="section-title">Подпись</div>
+        <textarea class="text-input" id="signature" rows="2"
+                  placeholder="Например: 📊 by TraderBot" oninput="updatePostPreview()"></textarea>
+
+        <div class="section-title">Дисклеймер</div>
+        <textarea class="text-input" id="disclaimer" rows="2"
+                  placeholder="Например: ⚠️ Не финансовая рекомендация" oninput="updatePostPreview()"></textarea>
+
+        <div class="section-title">Превью поста</div>
+        <div class="preview-post" id="postPreview">
+            <b>#BTC</b><br><br>
+            > Цена снимает пул ликвидности и ожидаем разворот от зоны OB.<br><br>
+            📊 by TraderBot
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.MainButton.setText('Сохранить');
+        tg.MainButton.show();
+
+        const analysisTemplates = [
+            { key: 'analysis_basic', name: 'Базовый разбор', desc: 'Разбор с графиком', icon: '📊' },
+            { key: 'analysis_detailed', name: 'Детальный разбор', desc: 'Подробный анализ', icon: '🔍' },
+            { key: 'signal_post', name: 'Сигнал', desc: 'Торговый сигнал', icon: '🎯' },
+            { key: 'quick_review', name: 'Быстрый обзор', desc: 'Короткий комментарий', icon: '⚡' },
+        ];
+
+        const ideaTemplates = [
+            { key: 'market_thoughts', name: 'Мысли о рынке', desc: 'Общие мысли', icon: '💭' },
+            { key: 'news_comment', name: 'Новости', desc: 'Комментарий к новостям', icon: '📰' },
+            { key: 'engagement', name: 'Вовлечение', desc: 'Вовлечение подписчиков', icon: '🔥' },
+            { key: 'trading_tip', name: 'Совет', desc: 'Совет по трейдингу', icon: '💡' },
+        ];
+
+        let selectedAnalysis = new Set(analysisTemplates.map(t => t.key));
+        let selectedIdeas = new Set(ideaTemplates.map(t => t.key));
+        let analysisRotation = [...analysisTemplates.map(t => t.key)];
+        let ideaRotation = [...ideaTemplates.map(t => t.key)];
+        let emojiStyle = 'minimal';
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+        }
+
+        function toggleSwitch(el) { el.classList.toggle('on'); }
+
+        function selectEmoji(el, style) {
+            document.querySelectorAll('.emoji-option').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            emojiStyle = style;
+            updatePostPreview();
+        }
+
+        function renderTemplates(templates, containerId, selected, rotation, rotationId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            templates.forEach(t => {
+                const card = document.createElement('div');
+                card.className = `template-card ${selected.has(t.key) ? 'selected' : ''}`;
+                card.innerHTML = `
+                    <div class="template-icon">${t.icon}</div>
+                    <div class="template-info">
+                        <div class="template-name">${t.name}</div>
+                        <div class="template-desc">${t.desc}</div>
+                    </div>
+                    <div class="checkbox ${selected.has(t.key) ? 'checked' : ''}"></div>
+                `;
+                card.onclick = () => {
+                    if (selected.has(t.key)) {
+                        selected.delete(t.key);
+                        const idx = rotation.indexOf(t.key);
+                        if (idx > -1) rotation.splice(idx, 1);
+                    } else {
+                        selected.add(t.key);
+                        rotation.push(t.key);
+                    }
+                    renderTemplates(templates, containerId, selected, rotation, rotationId);
+                    renderRotation(rotation, rotationId, templates);
+                };
+                container.appendChild(card);
+            });
+        }
+
+        function renderRotation(rotation, containerId, templates) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            rotation.forEach((key, idx) => {
+                const t = templates.find(x => x.key === key);
+                if (!t) return;
+                const item = document.createElement('div');
+                item.className = 'order-item';
+                item.innerHTML = `
+                    <div class="order-num">${idx + 1}</div>
+                    <div style="flex:1;font-size:14px">${t.icon} ${t.name}</div>
+                    <div class="order-arrows">
+                        <button onclick="moveInRotation('${containerId}', ${idx}, -1)">▲</button>
+                        <button onclick="moveInRotation('${containerId}', ${idx}, 1)">▼</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function moveInRotation(containerId, idx, dir) {
+            const rot = containerId === 'analysisRotation' ? analysisRotation : ideaRotation;
+            const tmpl = containerId === 'analysisRotation' ? analysisTemplates : ideaTemplates;
+            const newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= rot.length) return;
+            [rot[idx], rot[newIdx]] = [rot[newIdx], rot[idx]];
+            renderRotation(rot, containerId, tmpl);
+        }
+
+        function updatePostPreview() {
+            const useBold = document.getElementById('useBold').classList.contains('on');
+            const useQuote = document.getElementById('useQuote').classList.contains('on');
+            const sig = document.getElementById('signature').value;
+            const disc = document.getElementById('disclaimer').value;
+
+            let text = useBold ? '<b>#BTC</b>' : '#BTC';
+            text += '<br><br>';
+            const analysis = 'Цена снимает пул ликвидности и ожидаем разворот от зоны OB.';
+            text += useQuote ? `> ${analysis}` : analysis;
+
+            let emoji = '';
+            if (emojiStyle === 'minimal') emoji = ' 📊';
+            else if (emojiStyle === 'moderate') emoji = ' 📊🔥';
+            else if (emojiStyle === 'rich') emoji = ' 📊🔥💎🚀';
+
+            text += emoji;
+            if (sig) text += '<br><br>' + sig;
+            if (disc) text += '<br><br>' + disc;
+
+            document.getElementById('postPreview').innerHTML = text;
+        }
+
+        renderTemplates(analysisTemplates, 'analysisTemplates', selectedAnalysis, analysisRotation, 'analysisRotation');
+        renderRotation(analysisRotation, 'analysisRotation', analysisTemplates);
+        renderTemplates(ideaTemplates, 'ideaTemplates', selectedIdeas, ideaRotation, 'ideaRotation');
+        renderRotation(ideaRotation, 'ideaRotation', ideaTemplates);
+
+        tg.MainButton.onClick(() => {
+            const data = {
+                action: 'save_post_settings',
+                settings: {
+                    analysis_templates: JSON.stringify([...selectedAnalysis]),
+                    idea_templates: JSON.stringify([...selectedIdeas]),
+                    analysis_rotation: JSON.stringify(analysisRotation),
+                    idea_rotation: JSON.stringify(ideaRotation),
+                    use_bold: document.getElementById('useBold').classList.contains('on') ? 1 : 0,
+                    use_italic: document.getElementById('useItalic').classList.contains('on') ? 1 : 0,
+                    use_quote: document.getElementById('useQuote').classList.contains('on') ? 1 : 0,
+                    emoji_style: emojiStyle,
+                    signature: document.getElementById('signature').value,
+                    disclaimer: document.getElementById('disclaimer').value,
+                }
+            };
+            tg.sendData(JSON.stringify(data));
+        });
+    </script>
+</body>
+</html>
