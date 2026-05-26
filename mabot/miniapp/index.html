@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mabot settings</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08111f;
+      --panel: #101a2c;
+      --muted: #91a2bd;
+      --line: #213149;
+      --accent: #58a6ff;
+      --good: #23c483;
+      --bad: #ef5350;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body { margin: 0; background: var(--bg); color: #f8fafc; }
+    main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    h2 { margin: 0 0 14px; font-size: 18px; }
+    p { color: var(--muted); line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: 0 18px 50px #0004; }
+    .field { display: grid; gap: 7px; margin-bottom: 12px; }
+    label { color: #cbd5e1; font-size: 13px; }
+    input, select, textarea, button {
+      border: 1px solid var(--line); background: #0b1424; color: #f8fafc;
+      border-radius: 12px; padding: 10px 12px; font: inherit;
+    }
+    input[type="color"] { height: 42px; padding: 4px; }
+    input[type="checkbox"] { width: 18px; height: 18px; }
+    textarea { min-height: 78px; resize: vertical; }
+    button { background: var(--accent); border: 0; color: white; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #17243a; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .toggle { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; color: #dbeafe; }
+    .templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .template { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #0b1424; }
+    .template img { width: 100%; height: 140px; object-fit: cover; display: block; }
+    .template div { padding: 10px; font-size: 13px; }
+    canvas { width: 100%; height: auto; border-radius: 14px; background: #0b1018; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+    .tab { background: #17243a; }
+    .tab.active { background: var(--accent); }
+    .status { min-height: 24px; color: var(--good); font-weight: 700; }
+    @media (max-width: 900px) { .grid, .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Настройки автоканала</h1>
+  <p>Подключи канал, выбери стиль постов, расписание, шаблоны и внешний вид SMC-графика.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Канал и расписание</h2>
+      <div class="row">
+        <div class="field">
+          <label>Канал (@username или chat_id)</label>
+          <input id="channel_id" placeholder="@my_crypto_channel">
+        </div>
+        <div class="field">
+          <label>Монета</label>
+          <input id="symbol" value="BTCUSDT">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Утренний пост</label>
+          <input id="morning_time" type="time" value="09:00">
+        </div>
+        <div class="field">
+          <label>Таймзона</label>
+          <input id="timezone" value="Europe/Moscow">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Разборы рынка, через запятую</label>
+          <input id="analysis_times" value="12:00,18:00">
+        </div>
+        <div class="field">
+          <label>Разбавляющие посты, через запятую</label>
+          <input id="idea_times" value="15:00">
+        </div>
+      </div>
+      <div class="field">
+        <label>Стиль текста</label>
+        <textarea id="tone">уверенный, спокойный, без лишнего шума</textarea>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input id="use_bold" type="checkbox" checked> Bold-заголовок</label>
+        <label class="toggle"><input id="use_quotes" type="checkbox" checked> Quote-блоки</label>
+        <label class="toggle"><input id="auto_monitor" type="checkbox" checked> Мониторить сигналы</label>
+        <label class="toggle">Emoji pack <select id="emoji_pack"><option>minimal</option><option>aggressive</option><option>clean</option></select></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Превью графика</h2>
+      <canvas id="chart" width="900" height="520"></canvas>
+      <p>График строится по реальным свечам Binance, а не как мультяшная картинка. Ниже можно настроить цвета и элементы.</p>
+    </section>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <section class="card">
+      <h2>Дизайн графика</h2>
+      <div class="row">
+        <div class="field"><label>Фон</label><input id="background" type="color" value="#0b1018"></div>
+        <div class="field"><label>Текст</label><input id="text_color" type="color" value="#f8fafc"></div>
+        <div class="field"><label>Бычья свеча</label><input id="bullish_body" type="color" value="#23c483"></div>
+        <div class="field"><label>Медвежья свеча</label><input id="bearish_body" type="color" value="#ef5350"></div>
+        <div class="field"><label>Фитили</label><input id="wick_color" type="color" value="#b6c2d2"></div>
+        <div class="field"><label>Обводка</label><input id="border_color" type="color" value="#dce4ef"></div>
+        <div class="field"><label>Order Block</label><input id="order_block_color" type="color" value="#f59e0b"></div>
+        <div class="field"><label>FVG</label><input id="fvg_color" type="color" value="#60a5fa"></div>
+        <div class="field"><label>Линии</label><input id="line_color" type="color" value="#94a3b8"></div>
+        <div class="field"><label>Свинг</label><input id="swing_color" type="color" value="#f8fafc"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Прозрачность зон</label><input id="opacity" type="range" min="0" max="1" step="0.05" value="0.45"></div>
+        <div class="field"><label>Зум графика</label><input id="zoom" type="range" min="35" max="160" step="1" value="80"></div>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input id="show_order_blocks" type="checkbox" checked> OB</label>
+        <label class="toggle"><input id="show_fvg" type="checkbox" checked> FVG</label>
+        <label class="toggle"><input id="show_swings" type="checkbox" checked> Swing high/low</label>
+        <label class="toggle"><input id="show_text" type="checkbox" checked> Подписи</label>
+        <label class="toggle"><input id="background_grid" type="checkbox" checked> Сетка</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Шаблоны постов</h2>
+      <div class="tabs">
+        <button class="tab active" data-kind="morning">Утро</button>
+        <button class="tab" data-kind="analysis">Разборы</button>
+        <button class="tab" data-kind="idea">Идеи</button>
+      </div>
+      <div id="templates" class="templates"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <button id="save">Сохранить настройки</button>
+    <span id="status" class="status"></span>
+  </section>
+</main>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let templates = [];
+let activeKind = 'morning';
+const ids = [
+  'background','text_color','bullish_body','bearish_body','wick_color','border_color',
+  'order_block_color','fvg_color','line_color','swing_color','opacity','zoom',
+  'show_order_blocks','show_fvg','show_swings','show_text','background_grid'
+];
+
+function value(id) {
+  const element = document.getElementById(id);
+  return element.type === 'checkbox' ? element.checked : element.value;
+}
+
+function splitTimes(value) {
+  return value.split(',').map(item => item.trim()).filter(Boolean);
+}
+
+function stylePayload() {
+  return Object.fromEntries(ids.map(id => {
+    const val = value(id);
+    return [id, id === 'opacity' ? Number(val) : id === 'zoom' ? Number(val) : val];
+  }));
+}
+
+function drawPreview() {
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+  const style = stylePayload();
+  ctx.fillStyle = style.background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (style.background_grid) {
+    ctx.strokeStyle = style.line_color + '44';
+    for (let x = 50; x < canvas.width; x += 85) line(ctx, x, 35, x, 470);
+    for (let y = 50; y < 480; y += 55) line(ctx, 45, y, 850, y);
+  }
+  const prices = Array.from({length: 72}, (_, index) => 220 + Math.sin(index / 5) * 22 + index * 0.55 + Math.sin(index / 2) * 8);
+  const max = Math.max(...prices) + 18;
+  const min = Math.min(...prices) - 18;
+  const y = price => 45 + (max - price) / (max - min) * 420;
+  const x = index => 55 + index * 11;
+  if (style.show_order_blocks) zone(ctx, x(43), y(255), x(68), y(238), style.order_block_color, style.opacity, 'OB');
+  if (style.show_fvg) zone(ctx, x(24), y(229), x(45), y(217), style.fvg_color, style.opacity, 'FVG');
+  prices.forEach((price, index) => {
+    const open = price - Math.sin(index) * 8;
+    const close = price + Math.cos(index / 2) * 8;
+    const high = Math.max(open, close) + 9;
+    const low = Math.min(open, close) - 9;
+    ctx.strokeStyle = style.wick_color;
+    ctx.lineWidth = 2;
+    line(ctx, x(index), y(high), x(index), y(low));
+    ctx.fillStyle = close >= open ? style.bullish_body : style.bearish_body;
+    ctx.strokeStyle = style.border_color;
+    const top = Math.min(y(open), y(close));
+    const h = Math.max(4, Math.abs(y(open) - y(close)));
+    ctx.fillRect(x(index) - 4, top, 8, h);
+    ctx.strokeRect(x(index) - 4, top, 8, h);
+  });
+  if (style.show_swings) {
+    ctx.strokeStyle = style.swing_color;
+    ctx.lineWidth = 3;
+    line(ctx, x(18)-10, y(prices[18]+25), x(18)+10, y(prices[18]+25));
+    line(ctx, x(54)-10, y(prices[54]-22), x(54)+10, y(prices[54]-22));
+  }
+  ctx.fillStyle = style.text_color;
+  ctx.font = '16px sans-serif';
+  ctx.fillText('BTCUSDT · SMC markup preview', 55, 28);
+}
+
+function line(ctx, x1, y1, x2, y2) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+
+function zone(ctx, x1, y1, x2, y2, color, opacity, label) {
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = color;
+  ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = color;
+  ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  if (value('show_text')) {
+    ctx.fillStyle = value('text_color');
+    ctx.fillText(label, x1 + 6, y1 - 6);
+  }
+}
+
+function renderTemplates() {
+  const root = document.getElementById('templates');
+  root.innerHTML = '';
+  templates.filter(template => template.kind === activeKind).forEach(template => {
+    const card = document.createElement('div');
+    card.className = 'template';
+    card.innerHTML = `<img src="/assets/${template.image_path}" alt=""><div><strong>${template.title}</strong><br><label><input type="checkbox" checked> включен</label><input value="${template.order}" style="width:72px;margin-top:8px" title="Очередность"></div>`;
+    root.appendChild(card);
+  });
+}
+
+async function save() {
+  const payload = {
+    channel_id: value('channel_id'),
+    title: value('channel_id'),
+    symbol: value('symbol'),
+    schedule: {
+      morning_time: value('morning_time'),
+      analysis_times: splitTimes(value('analysis_times')),
+      idea_times: splitTimes(value('idea_times')),
+      timezone: value('timezone')
+    },
+    post_style: {
+      use_bold: value('use_bold'),
+      use_quotes: value('use_quotes'),
+      emoji_pack: value('emoji_pack'),
+      tone: value('tone'),
+      language: 'ru'
+    },
+    chart_style: stylePayload(),
+    auto_monitor_signals: value('auto_monitor'),
+    posts_per_day: 4
+  };
+  const response = await fetch('/api/channels', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+  document.getElementById('status').textContent = response.ok ? 'Сохранено' : 'Ошибка сохранения';
+  if (response.ok) tg?.showPopup?.({title: 'Готово', message: 'Настройки сохранены'});
+}
+
+document.querySelectorAll('input,textarea,select').forEach(element => element.addEventListener('input', drawPreview));
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(item => item.classList.remove('active'));
+  tab.classList.add('active');
+  activeKind = tab.dataset.kind;
+  renderTemplates();
+}));
+document.getElementById('save').addEventListener('click', save);
+fetch('/api/templates').then(response => response.json()).then(data => { templates = data; renderTemplates(); });
+drawPreview();
+</script>
+</body>
+</html>
